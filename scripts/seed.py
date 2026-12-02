@@ -1,7 +1,11 @@
 """Deterministic seed data for local development and demos.
 
+All records are SYNTHETIC demo data (fictional names and example.com endpoints),
+not real-world data, and the script needs no internet access.
+
 Running this script clears the tables and re-inserts a fixed scenario, so the
-logical content is reproducible across runs. It demonstrates:
+logical content is reproducible across runs (safe to run repeatedly). It
+demonstrates:
 
 * three data sources (two external APIs + one internal warehouse);
 * a branching dataset-lineage graph
@@ -21,7 +25,7 @@ import logging
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
-from sqlalchemy import delete
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from pipelinepulse.db import SessionLocal
@@ -337,10 +341,37 @@ def seed(session: Session) -> None:
     )
 
 
+_SUMMARY_MODELS = (
+    DataSource,
+    Dataset,
+    Pipeline,
+    PipelineStep,
+    PipelineRun,
+    UsesData,
+    DatasetDependency,
+    QualityCheck,
+    CheckResult,
+    Incident,
+)
+
+
+def summarize(session: Session) -> dict[str, int]:
+    """Return row counts per table, for post-seed verification."""
+    return {
+        model.__tablename__: session.scalar(select(func.count()).select_from(model))
+        for model in _SUMMARY_MODELS
+    }
+
+
 def main() -> None:
     configure_logging()
+    logger.info("seeding synthetic demo data (safe to re-run)")
     with SessionLocal() as session:
         seed(session)
+        counts = summarize(session)
+    print("PipelinePulse synthetic demo data loaded. Row counts:")
+    for table, count in counts.items():
+        print(f"  {table:<20} {count}")
 
 
 if __name__ == "__main__":
