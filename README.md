@@ -99,6 +99,42 @@ may be added in a later phase; it is **not implemented yet**, and when it is, it
 is intended to load *alongside* the PipelinePulse metadata database rather than
 replacing it.
 
+## Real dataset (UCI Online Retail II)
+
+Alongside the synthetic demo, PipelinePulse can work with a **real** business
+dataset: [UCI Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii)
+— ~1,067,371 transactions from a UK-based online gift-ware retailer
+(01/12/2009–09/12/2011), licensed **CC BY 4.0**.
+
+> Chen, D. (2012). *Online Retail II* [Dataset]. UCI Machine Learning Repository.
+> https://doi.org/10.24432/C5CG6D
+
+This is kept **separate** from the synthetic seed — `make setup` never needs it,
+so a new developer can run everything on synthetic data without downloading
+anything.
+
+**Obtain and profile the real data** (optional; needs the `data` extra):
+
+```bash
+pip install -e ".[data]"      # adds openpyxl for reading .xlsx
+make data-download            # fetch online_retail_II.xlsx into data/raw/ (official source)
+make data-profile             # read-only quality profile (prints JSON)
+make data-register            # record source/dataset/pipeline as metadata (no rows)
+```
+
+- The raw file lands in **`data/raw/online_retail_II.xlsx`**.
+- **Nothing in `data/raw/` or `data/processed/` is committed** (see `.gitignore`);
+  only directory placeholders and the small synthetic fixture in `data/fixtures/`
+  are tracked.
+- `make data-register` adds **metadata only** (a `DataSource`, a `dataset`
+  named `raw_online_retail`, and an `Online Retail Ingestion` pipeline with
+  Extract / Validate Source / Profile steps). **Transaction rows are never loaded
+  into the metadata tables.**
+
+This phase **integrates and profiles** the real data. The full cleaning/
+transformation ETL, automated run recording, and the data-quality engine are
+**not implemented yet**.
+
 ## API
 
 Start the API locally:

@@ -4,7 +4,8 @@ VENV := .venv
 BIN := $(VENV)/bin
 export PYTHONPATH := src
 
-.PHONY: help venv install run test lint typecheck format migrate revision seed setup clean
+.PHONY: help venv install run test lint typecheck format migrate revision seed setup \
+	data-download data-profile data-register clean
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
@@ -45,6 +46,15 @@ seed: ## Load deterministic synthetic demo data (safe to re-run)
 setup: ## One-shot: apply migrations, then load demo data
 	$(MAKE) migrate
 	$(MAKE) seed
+
+data-download: ## Real data: download UCI Online Retail II into data/raw/ (official source)
+	$(BIN)/python -m scripts.download_data
+
+data-profile: ## Real data: read-only quality profile of the downloaded file (needs .[data])
+	$(BIN)/python -m scripts.profile_data
+
+data-register: ## Real data: register its source/dataset/pipeline as metadata (no rows)
+	$(BIN)/python -m scripts.register_online_retail
 
 clean: ## Remove caches and build artifacts
 	rm -rf .pytest_cache .mypy_cache .ruff_cache *.egg-info build dist

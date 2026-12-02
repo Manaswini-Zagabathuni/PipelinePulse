@@ -1,0 +1,2 @@
+# Raw downloaded business data lives here (e.g. online_retail_II.xlsx).
+# These files are NOT committed to Git (see .gitignore). Run `make data-download`.

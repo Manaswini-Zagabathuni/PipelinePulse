@@ -19,6 +19,13 @@ env/
 *.sqlite
 *.db
 
+# Real business data (UCI Online Retail II) — never commit raw/processed files.
+# Only directory placeholders and the small synthetic fixtures are tracked.
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
 # Tooling caches
 .pytest_cache/
 .mypy_cache/

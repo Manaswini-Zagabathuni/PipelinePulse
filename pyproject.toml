@@ -27,6 +27,8 @@ dev = [
     "ruff>=0.4",
     "mypy>=1.9",
 ]
+# Optional: real-data mode only (reading the UCI Online Retail II .xlsx).
+data = ["openpyxl>=3.1"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/pipelinepulse"]
