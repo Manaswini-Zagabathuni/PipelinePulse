@@ -51,6 +51,15 @@ select = ["E", "F", "I", "UP", "B"]
 # the Mapped[...] annotations at runtime, so they must stay 3.9-compatible
 # without `from __future__ import annotations`.
 "src/pipelinepulse/models/*.py" = ["UP006", "UP007", "UP035", "UP045"]
+# API route signatures use typing.Optional deliberately: FastAPI evaluates the
+# parameter annotations at runtime (get_type_hints), so `X | None` would break
+# on Python 3.9.
+"src/pipelinepulse/api/*.py" = ["UP007", "UP045"]
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI's dependency-injection pattern intentionally calls Depends()/Query() in
+# argument defaults.
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query"]
 
 [tool.mypy]
 python_version = "3.9"

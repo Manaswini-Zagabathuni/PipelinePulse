@@ -15,14 +15,16 @@ API foundation**, not a pipeline executor.
 
 ## Status
 
-**Phase 1 — repository + database foundation only.**
-Implemented: project scaffold, configuration, logging, `/health`, SQLAlchemy
-models for all eight core entities (including `DataSource` and `PipelineStep`)
-plus the `UsesData` and `DatasetDependency` associations, the initial Alembic
-migration, and a deterministic synthetic-data seed script.
+**Phase 2 — database foundation + read-only API.**
+Implemented: project scaffold, configuration, logging, SQLAlchemy models for all
+eight core entities (including `DataSource` and `PipelineStep`) plus the
+`UsesData` and `DatasetDependency` associations, the initial Alembic migration, a
+deterministic synthetic-data seed script, and a **read-only FastAPI** over the
+metadata (see [API](#api)).
 
-Not yet implemented (intentionally): CRUD API, lineage API, downstream impact
-service, quality-check engine, ETL jobs, Docker, CI, auth, frontend.
+Not yet implemented (intentionally): write/CRUD endpoints, ETL jobs, automated
+quality execution, lineage traversal, downstream-impact analysis, Docker, CI,
+auth, frontend.
 
 ## Requirements
 
@@ -96,6 +98,38 @@ endpoints) — not real-world data. Integration with an external public dataset
 may be added in a later phase; it is **not implemented yet**, and when it is, it
 is intended to load *alongside* the PipelinePulse metadata database rather than
 replacing it.
+
+## API
+
+Start the API locally:
+
+```bash
+make run          # uvicorn pipelinepulse.main:app --reload
+```
+
+- **Base path:** `/api/v1`
+- **Interactive docs (OpenAPI):** `http://localhost:8000/docs`
+- **Liveness:** `GET /health` — never touches the database
+- **Readiness:** `GET /health/ready` — checks database connectivity
+
+All endpoints are **read-only** (GET) and return JSON. List endpoints are
+paginated with `limit` (1–100, default 50) and `offset` and return
+`{ items, total, limit, offset }`. Representative endpoints:
+
+| Endpoint | Description |
+|---|---|
+| `GET /api/v1/data-sources` | list data sources |
+| `GET /api/v1/datasets?source_id=` | list datasets (filterable) |
+| `GET /api/v1/datasets/{id}` | dataset detail (with its source) |
+| `GET /api/v1/pipelines/{id}` | pipeline detail (steps + input/output datasets) |
+| `GET /api/v1/pipelines/{id}/steps` | pipeline steps, ordered |
+| `GET /api/v1/pipeline-runs?pipeline_id=&run_status=` | runs, newest first |
+| `GET /api/v1/quality-checks` · `GET /api/v1/check-results?result_status=` | quality data |
+| `GET /api/v1/incidents?severity=&status=` | incidents |
+
+The API is read-only metadata inspection. ETL, automated quality execution,
+lineage traversal, downstream-impact analysis, and a frontend are **not
+implemented**.
 
 ## Configuration
 

@@ -10,10 +10,14 @@ the Alembic migration are verified separately against Postgres.)
 from collections.abc import Iterator
 
 import pytest
+from fastapi.testclient import TestClient
+from scripts.seed import seed
 from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from pipelinepulse.db import get_db
+from pipelinepulse.main import app
 from pipelinepulse.models import Base
 
 
@@ -45,3 +49,29 @@ def db_session(engine: Engine) -> Iterator[Session]:
     factory = sessionmaker(bind=engine, expire_on_commit=False, future=True)
     with factory() as session:
         yield session
+
+
+@pytest.fixture()
+def api_client(engine: Engine) -> Iterator[TestClient]:
+    """A TestClient backed by a seeded in-memory database.
+
+    The app's ``get_db`` dependency is overridden to use the test engine, and the
+    deterministic seed is loaded so endpoints return real demo records.
+    """
+    factory = sessionmaker(bind=engine, expire_on_commit=False, future=True)
+    with factory() as seed_session:
+        seed(seed_session)
+
+    def override_get_db() -> Iterator[Session]:
+        db = factory()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        with TestClient(app) as client:
+            yield client
+    finally:
+        app.dependency_overrides.pop(get_db, None)
